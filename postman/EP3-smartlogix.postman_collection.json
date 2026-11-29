@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "EP3 - SmartLogix (JWT + API Gateway + SQS + Lambda)",
-    "description": "Coleccion de pruebas de la EP3.\n\nCOMO USARLA\n1. Ejecuta primero la carpeta '0. Autenticacion': guarda los tokens en las\n   variables {{token}} (ADMIN) y {{operadorToken}} (OPERADOR).\n2. El resto de peticiones heredan el Bearer {{token}} de la coleccion.\n\nLOCAL vs NUBE\n- Local (docker compose): deja las variables users/inventory/orders como estan.\n- A traves del API Gateway: pon las TRES con la misma URL del Gateway, por ejemplo\n  https://abc123.execute-api.us-east-1.amazonaws.com/prod\n\nSustituye a la cabecera X-User-Role de la EP2, que ya no existe.",
+    "description": "Coleccion de pruebas de la EP3.\n\nPOR DEFECTO APUNTA A LA NUBE (API Gateway). Se puede usar tal cual, sin\nseleccionar ningun environment.\n\nCOMO USARLA\n1. Ejecuta primero la carpeta '0. Autenticacion': guarda los tokens en las\n   variables {{token}} (ADMIN) y {{operadorToken}} (OPERADOR).\n2. El resto de peticiones heredan el Bearer {{token}} de la coleccion.\n   Los tokens duran 1 hora; si empiezan a salir 401, vuelve a hacer login.\n\nPARA PROBAR EN LOCAL\nSelecciona el environment 'SmartLogix - LOCAL', que redirige las tres\nvariables a localhost:3001/3002/3003. El environment manda sobre estos\nvalores por defecto.\n\nContra el Gateway las tres variables apuntan a la MISMA url: es el Gateway\nquien enruta /api/users al 3001, /api/products al 3002 y /api/orders al 3003.\n\nSustituye a la cabecera X-User-Role de la EP2, que el cliente podia falsificar.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -17,15 +17,15 @@
   "variable": [
     {
       "key": "users",
-      "value": "http://localhost:3001"
+      "value": "https://m8iu50nzqi.execute-api.us-east-1.amazonaws.com/prod"
     },
     {
       "key": "inventory",
-      "value": "http://localhost:3002"
+      "value": "https://m8iu50nzqi.execute-api.us-east-1.amazonaws.com/prod"
     },
     {
       "key": "orders",
-      "value": "http://localhost:3003"
+      "value": "https://m8iu50nzqi.execute-api.us-east-1.amazonaws.com/prod"
     },
     {
       "key": "token",
@@ -65,13 +65,14 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const guardar = (k, v) => { pm.environment.set(k, v); pm.collectionVariables.set(k, v); };",
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "const b = pm.response.json();",
                   "pm.test(\"Devuelve un JWT\", () => pm.expect(b.token).to.be.a(\"string\").and.not.empty);",
                   "pm.test(\"El JWT tiene 3 partes\", () => pm.expect(b.token.split(\".\").length).to.eql(3));",
                   "pm.test(\"El rol es ADMIN\", () => pm.expect(b.rol).to.eql(\"ADMIN\"));",
                   "pm.test(\"Tipo Bearer\", () => pm.expect(b.tipo).to.eql(\"Bearer\"));",
-                  "pm.collectionVariables.set(\"token\", b.token);",
+                  "guardar(\"token\", b.token);",
                   "console.log(\"Token ADMIN guardado, expira en \" + b.expiraEnSegundos + \" s\");"
                 ]
               }
@@ -114,10 +115,11 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const guardar = (k, v) => { pm.environment.set(k, v); pm.collectionVariables.set(k, v); };",
                   "pm.test(\"Responde 200\", () => pm.response.to.have.status(200));",
                   "const b = pm.response.json();",
                   "pm.test(\"El rol es OPERADOR\", () => pm.expect(b.rol).to.eql(\"OPERADOR\"));",
-                  "pm.collectionVariables.set(\"operadorToken\", b.token);"
+                  "guardar(\"operadorToken\", b.token);"
                 ]
               }
             }
@@ -317,9 +319,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const guardar = (k, v) => { pm.environment.set(k, v); pm.collectionVariables.set(k, v); };",
                   "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
                   "const b = pm.response.json();",
-                  "pm.collectionVariables.set(\"userId\", b.id);",
+                  "guardar(\"userId\", b.id);",
                   "pm.test(\"No expone la password\", () => pm.expect(b.password).to.be.undefined);",
                   "pm.test(\"Devuelve cabecera Location\", () => pm.expect(pm.response.headers.has(\"Location\")).to.be.true);"
                 ]
@@ -631,8 +634,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const guardar = (k, v) => { pm.environment.set(k, v); pm.collectionVariables.set(k, v); };",
                   "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"productoId\", pm.response.json().id);"
+                  "guardar(\"productoId\", pm.response.json().id);"
                 ]
               }
             }
@@ -669,8 +673,9 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const guardar = (k, v) => { pm.environment.set(k, v); pm.collectionVariables.set(k, v); };",
                   "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
-                  "pm.collectionVariables.set(\"productoId2\", pm.response.json().id);"
+                  "guardar(\"productoId2\", pm.response.json().id);"
                 ]
               }
             }
@@ -916,9 +921,10 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "const guardar = (k, v) => { pm.environment.set(k, v); pm.collectionVariables.set(k, v); };",
                   "pm.test(\"Responde 201\", () => pm.response.to.have.status(201));",
                   "const b = pm.response.json();",
-                  "pm.collectionVariables.set(\"pedidoId\", b.id);",
+                  "guardar(\"pedidoId\", b.id);",
                   "pm.test(\"El monto lo calcula el backend\", () => pm.expect(b.montoTotal).to.be.above(0));",
                   "pm.test(\"Nace PENDIENTE\", () => pm.expect(b.estado).to.eql(\"PENDIENTE\"));",
                   "pm.test(\"Tiene 2 detalles\", () => pm.expect(b.detalles.length).to.eql(2));",
